@@ -1,0 +1,50 @@
+# Image reference
+
+This document specifies the image reference `dotnet-docker-publish` builds and reports: how it's
+composed from the inputs, which references it refuses, and how the action uses it. The logic is
+`scripts/image-ref.sh`.
+
+Each normative statement carries a `<!-- claim: id -->` anchor, proven by the proofs in
+`proofs/image_ref.prova.lua`. The proofs run the script directly and read `action.yml` for the
+wiring.
+
+The build itself is delegated and not proven here: `docker/setup-buildx-action` and
+`docker/build-push-action` build the image, push it, and produce the `image-digest` and
+`image-metadata` outputs. What these proofs pin down is the reference those actions are handed,
+and that the action reports the same one.
+
+## Composition
+
+<!-- claim: with-registry -->
+With a `registry`, the reference is `REGISTRY/IMAGE-NAME:IMAGE-TAG`. A trailing `/` on the
+registry is dropped, so `ghcr.io/acme/` and `ghcr.io/acme` give the same reference.
+
+<!-- claim: without-registry -->
+Without a `registry`, the reference is `IMAGE-NAME:IMAGE-TAG`.
+
+<!-- claim: default-tag -->
+Without an `image-tag`, the tag is `latest`.
+
+## Refusals
+
+The action refuses a reference that Docker would refuse, before anything is built, and names the
+input that's wrong.
+
+<!-- claim: name-required -->
+An empty `image-name` fails the step.
+
+<!-- claim: refuses-invalid-names -->
+An `image-name` or a `registry` path that isn't lowercase letters and digits, with `.`, `_` or `-`
+between them and `/` between path components, fails the step. So does an `image-tag` that isn't up
+to 128 letters, digits, `_`, `.` or `-`, or that starts with `.` or `-`. An input that carries a
+space, a quote or `$(...)` is refused as a name, never run as shell code.
+
+## One reference, used twice
+
+<!-- claim: one-reference -->
+`action.yml` composes the reference in a step with the `id` `ref`, before the build. The build's
+`tags` and the `image-uri` output both read `steps.ref.outputs.image-uri`, so the image is pushed
+under exactly the reference the action reports.
+
+Before this rule, the `image-uri` output read `steps.build.outputs.image-uri`, which no step
+writes, so it was always empty. The build composed its tag separately, in an expression.

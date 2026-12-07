@@ -33,8 +33,14 @@ input that's wrong.
 <!-- claim: name-required -->
 An empty `image-name` fails the step.
 
+<!-- claim: accepts-docker-references -->
+Every reference Docker accepts is accepted. Without a `registry`, an `image-name` may start with its
+own registry, as Docker reads one: a first path part that holds a `.` or `:`, or is `localhost`, such
+as `localhost:5000/app`. A registry host may use uppercase letters, as Docker's grammar allows; only
+the repository path must be lowercase.
+
 <!-- claim: refuses-invalid-names -->
-An `image-name` or a `registry` path that isn't lowercase letters and digits, with `.`, `_` or `-`
+A repository path in `image-name` or `registry` that isn't lowercase letters and digits, with `.`, `_` or `-`
 between them and `/` between path components, fails the step. So does an `image-tag` that isn't up
 to 128 letters, digits, `_`, `.` or `-`, or that starts with `.` or `-`. An input that carries a
 space, a quote or `$(...)` is refused as a name, never run as shell code.

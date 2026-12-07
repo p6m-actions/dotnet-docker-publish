@@ -63,6 +63,23 @@ prova.test("an empty image name fails the step", opts({ D .. "name-required" }),
   t:expect(r.uri, "no reference is written"):is_nil()
 end)
 
+prova.test("references Docker accepts are accepted", opts({ D .. "accepts-docker-references" }), function(t)
+  local cases = {
+    -- A name carrying its own registry, with no registry input.
+    { { INPUT_IMAGE_NAME = "localhost:5000/app", INPUT_IMAGE_TAG = "1" }, "localhost:5000/app:1" },
+    { { INPUT_IMAGE_NAME = "localhost/app", INPUT_IMAGE_TAG = "1" }, "localhost/app:1" },
+    { { INPUT_IMAGE_NAME = "Registry.Example:443/team/app", INPUT_IMAGE_TAG = "1" }, "Registry.Example:443/team/app:1" },
+    -- A registry host with uppercase letters.
+    { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = "1", INPUT_REGISTRY = "MyRegistry.azurecr.io" }, "MyRegistry.azurecr.io/app:1" },
+    { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = "1", INPUT_REGISTRY = "Acme.JFrog.io/docker-local" }, "Acme.JFrog.io/docker-local/app:1" },
+  }
+  for _, c in ipairs(cases) do
+    local r = compose(t, c[1])
+    t:expect(r.code, c[2] .. ": " .. r.log):equals(0)
+    t:expect(r.uri):equals(c[2])
+  end
+end)
+
 prova.test("names, tags and registries Docker refuses are refused by name", opts({ D .. "refuses-invalid-names" }), function(t)
   local cases = {
     { { INPUT_IMAGE_NAME = "Orders" }, "image-name 'Orders'" },
@@ -72,6 +89,9 @@ prova.test("names, tags and registries Docker refuses are refused by name", opts
     { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = "1.0/x" }, "image-tag '1.0/x'" },
     { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = string.rep("a", 129) }, "image-tag '" },
     { { INPUT_IMAGE_NAME = "app", INPUT_REGISTRY = "ghcr.io/Acme" }, "registry 'ghcr.io/Acme'" },
+    { { INPUT_IMAGE_NAME = "app", INPUT_REGISTRY = "-bad.io" }, "registry '-bad.io'" },
+    { { INPUT_IMAGE_NAME = "localhost:5000/App" }, "image-name 'localhost:5000/App'" },
+    { { INPUT_IMAGE_NAME = "localhost:5000/app", INPUT_REGISTRY = "ghcr.io" }, "image-name 'localhost:5000/app'" },
   }
   for _, c in ipairs(cases) do
     local r = compose(t, c[1])

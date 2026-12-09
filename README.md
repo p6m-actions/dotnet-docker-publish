@@ -31,9 +31,17 @@ A GitHub Action that builds and publishes .NET applications as Docker containers
 | `build-args` | Build arguments for Docker build (multiline string) | No | - |
 | `platforms` | Target platforms for multi-platform build | No | `linux/amd64` |
 
-The action checks the reference before it builds anything. An `image-name` or `registry` path must
-be lowercase letters and digits, with `.`, `_` or `-` between them and `/` between path components,
-and an `image-tag` must be up to 128 letters, digits, `_`, `.` or `-`, not starting with `.` or `-`.
+The action checks the reference before it builds anything, and accepts what Docker accepts:
+
+- A repository path, in `image-name` or after the host in `registry`, is lowercase letters and
+  digits, with `.`, `_` or `-` between them and `/` between path components.
+- A registry host is letters (either case), digits, `-` and `.`, or a bracketed IPv6 address, with
+  an optional `:port`.
+- Without a `registry`, `image-name` may start with its own host, as Docker reads one: a first part
+  that holds a `.` or `:`, is `localhost`, starts with `[`, or holds an uppercase letter, such as
+  `localhost:5000/app` or `MyHost/app`.
+- An `image-tag` is up to 128 letters, digits, `_`, `.` or `-`, not starting with `.` or `-`.
+
 Anything else fails the step with an error that names the input.
 
 ## Outputs

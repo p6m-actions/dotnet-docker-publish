@@ -35,9 +35,10 @@ An empty `image-name` fails the step.
 
 <!-- claim: accepts-docker-references -->
 Every reference Docker accepts is accepted. Without a `registry`, an `image-name` may start with its
-own registry, as Docker reads one: a first path part that holds a `.` or `:`, or is `localhost`, such
-as `localhost:5000/app`. A registry host may use uppercase letters, as Docker's grammar allows; only
-the repository path must be lowercase.
+own registry, as Docker reads one: a first path part that holds a `.` or `:`, is `localhost`, starts
+with `[`, or holds an uppercase letter, such as `localhost:5000/app`, `MyHost/app` or
+`[::1]:5000/app`. A registry host may use uppercase letters or be a bracketed IPv6 address, as
+Docker's grammar allows; only the repository path must be lowercase.
 
 <!-- claim: refuses-invalid-names -->
 A repository path in `image-name` or `registry` that isn't lowercase letters and digits, with `.`, `_` or `-`

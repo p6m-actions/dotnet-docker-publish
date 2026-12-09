@@ -69,6 +69,12 @@ prova.test("references Docker accepts are accepted", opts({ D .. "accepts-docker
     { { INPUT_IMAGE_NAME = "localhost:5000/app", INPUT_IMAGE_TAG = "1" }, "localhost:5000/app:1" },
     { { INPUT_IMAGE_NAME = "localhost/app", INPUT_IMAGE_TAG = "1" }, "localhost/app:1" },
     { { INPUT_IMAGE_NAME = "Registry.Example:443/team/app", INPUT_IMAGE_TAG = "1" }, "Registry.Example:443/team/app:1" },
+    -- An uppercase first part is a host (a path can't hold one), and so is a bracketed IPv6 address.
+    { { INPUT_IMAGE_NAME = "MyHost/app", INPUT_IMAGE_TAG = "1" }, "MyHost/app:1" },
+    { { INPUT_IMAGE_NAME = "MyHost:5000/app", INPUT_IMAGE_TAG = "1" }, "MyHost:5000/app:1" },
+    { { INPUT_IMAGE_NAME = "[::1]:5000/app", INPUT_IMAGE_TAG = "1" }, "[::1]:5000/app:1" },
+    { { INPUT_IMAGE_NAME = "[::1]/app", INPUT_IMAGE_TAG = "1" }, "[::1]/app:1" },
+    { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = "1", INPUT_REGISTRY = "[fe80::1]:5000" }, "[fe80::1]:5000/app:1" },
     -- A registry host with uppercase letters.
     { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = "1", INPUT_REGISTRY = "MyRegistry.azurecr.io" }, "MyRegistry.azurecr.io/app:1" },
     { { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = "1", INPUT_REGISTRY = "Acme.JFrog.io/docker-local" }, "Acme.JFrog.io/docker-local/app:1" },
@@ -91,6 +97,9 @@ prova.test("names, tags and registries Docker refuses are refused by name", opts
     { { INPUT_IMAGE_NAME = "app", INPUT_REGISTRY = "ghcr.io/Acme" }, "registry 'ghcr.io/Acme'" },
     { { INPUT_IMAGE_NAME = "app", INPUT_REGISTRY = "-bad.io" }, "registry '-bad.io'" },
     { { INPUT_IMAGE_NAME = "localhost:5000/App" }, "image-name 'localhost:5000/App'" },
+    { { INPUT_IMAGE_NAME = "myhost/App" }, "image-name 'myhost/App'" },
+    { { INPUT_IMAGE_NAME = "[::1]:5000/App" }, "image-name '[::1]:5000/App'" },
+    { { INPUT_IMAGE_NAME = "[zz]/app" }, "image-name '[zz]/app'" },
     { { INPUT_IMAGE_NAME = "localhost:5000/app", INPUT_REGISTRY = "ghcr.io" }, "image-name 'localhost:5000/app'" },
   }
   for _, c in ipairs(cases) do

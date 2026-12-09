@@ -28,16 +28,18 @@ fail() { echo "Error: $*" >&2; exit 1; }
 
 # Docker's reference grammar (distribution/reference): a repository path is lowercase components
 # of [a-z0-9] joined by '.', '_', '__' or '-', separated by '/'. It may start with a registry
-# domain: components of [A-Za-z0-9] with inner '-', joined by '.', with an optional :port. Docker
-# reads the first path part as a domain when it holds a '.' or ':', or is "localhost". A tag is up
+# domain: a host of components of [A-Za-z0-9] with inner '-', joined by '.', or a bracketed IPv6
+# address, with an optional :port. Docker reads the first path part as a domain when it holds a '.'
+# or ':', is "localhost", starts with '[', or holds an uppercase letter (a path can't). A tag is up
 # to 128 of [A-Za-z0-9_.-], not starting with '.' or '-'.
 comp="[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*"
 path_re="^$comp(/$comp)*$"
 label="([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])"
-domain_re="^$label(\.$label)*(:[0-9]+)?$"
+ipv6="\[[A-Fa-f0-9:]+\]"
+domain_re="^($label(\.$label)*|$ipv6)(:[0-9]+)?$"
 
-# Splits a reference into the domain Docker would see and the path after it.
-is_domain() { [[ "$1" == *.* || "$1" == *:* || "$1" == localhost ]]; }
+# Whether Docker would read a reference's first path part as its registry domain.
+is_domain() { [[ "$1" == *.* || "$1" == *:* || "$1" == localhost || "$1" == \[* || "$1" =~ [A-Z] ]]; }
 
 if [ -n "$registry" ]; then
   # The registry carries the domain, so the name is a path alone.
@@ -47,9 +49,9 @@ if [ -n "$registry" ]; then
   rest=""
   [[ "$registry" == */* ]] && rest="${registry#*/}"
   [[ "$host" =~ $domain_re ]] && { [ -z "$rest" ] || [[ "$rest" =~ $path_re ]]; } ||
-    fail "registry '$registry' isn't a valid registry: use a host (letters, digits, '-' and '.'), an optional :port, and optional lowercase path components."
+    fail "registry '$registry' isn't a valid registry: use a host (letters, digits, '-' and '.', or a bracketed IPv6 address), an optional :port, and optional lowercase path components."
 else
-  # Without a registry, the name may carry its own: localhost:5000/app, Registry.Example/team/app.
+  # Without a registry, the name may carry its own: localhost:5000/app, MyHost/app, [::1]:5000/app.
   first="${name%%/*}"
   if [[ "$name" == */* ]] && is_domain "$first"; then
     [[ "$first" =~ $domain_re && "${name#*/}" =~ $path_re ]] ||

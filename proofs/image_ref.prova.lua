@@ -112,6 +112,27 @@ prova.test("names, tags and registries Docker refuses are refused by name", opts
   t:expect(compose(t, { INPUT_IMAGE_NAME = "app", INPUT_IMAGE_TAG = string.rep("a", 128) }).code):equals(0)
 end)
 
+-- Each pair is the longest path Docker 29 accepts and one character more, measured with
+-- `docker tag`. The registry host and the tag don't count toward the 255.
+prova.test("a repository path is at most 255 characters after the registry host", opts({ D .. "path-length" }), function(t)
+  local a = function(n) return string.rep("a", n) end
+  local cases = {
+    { { INPUT_IMAGE_NAME = a(247) }, { INPUT_IMAGE_NAME = a(248) } },
+    { { INPUT_IMAGE_NAME = "x/" .. a(253) }, { INPUT_IMAGE_NAME = "x/" .. a(254) } },
+    { { INPUT_IMAGE_NAME = "localhost:5000/" .. a(255) }, { INPUT_IMAGE_NAME = "localhost:5000/" .. a(256) } },
+    { { INPUT_IMAGE_NAME = "MyHost/" .. a(255) }, { INPUT_IMAGE_NAME = "MyHost/" .. a(256) } },
+    { { INPUT_IMAGE_NAME = a(255), INPUT_REGISTRY = "my.reg.io" }, { INPUT_IMAGE_NAME = a(256), INPUT_REGISTRY = "my.reg.io" } },
+    { { INPUT_IMAGE_NAME = a(250), INPUT_REGISTRY = "my.reg.io/team" }, { INPUT_IMAGE_NAME = a(251), INPUT_REGISTRY = "my.reg.io/team" } },
+  }
+  for _, c in ipairs(cases) do
+    local ok, over = compose(t, c[1]), compose(t, c[2])
+    t:expect(ok.code, "at the cap: " .. ok.log):equals(0)
+    t:expect(over.code, "over the cap"):equals(1)
+    t:expect(over.log):contains("Docker allows at most 255")
+    t:expect(over.uri, "no reference is written"):is_nil()
+  end
+end)
+
 prova.test("an input carrying shell is refused as a name, never run", opts({ D .. "refuses-invalid-names" }), function(t)
   local probe = t:tempdir("probe")
   local marker = probe .. "/pwned"

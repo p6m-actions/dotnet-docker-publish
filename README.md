@@ -35,6 +35,9 @@ The action checks the reference before it builds anything, and accepts what Dock
 
 - A repository path, in `image-name` or after the host in `registry`, is lowercase letters and
   digits, with `.`, `_` or `-` between them and `/` between path components.
+- The whole repository path, everything after the registry host, is at most 255 characters. A
+  one-part name without a registry, or under `docker.io` or `index.docker.io`, counts as
+  `library/NAME`, as Docker Hub reads it.
 - A registry host is letters (either case), digits, `-` and `.`, or a bracketed IPv6 address, with
   an optional `:port`.
 - Without a `registry`, `image-name` may start with its own host, as Docker reads one: a first part

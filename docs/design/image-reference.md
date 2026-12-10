@@ -46,6 +46,14 @@ between them and `/` between path components, fails the step. So does an `image-
 to 128 letters, digits, `_`, `.` or `-`, or that starts with `.` or `-`. An input that carries a
 space, a quote or `$(...)` is refused as a name, never run as shell code.
 
+<!-- claim: path-length -->
+A repository path longer than 255 characters fails the step, as Docker refuses it. The path is
+everything after the registry host: the `registry` input's own path components and `image-name`,
+or `image-name` after its registry. The host and the tag don't count. Without a registry, or with
+Docker Hub's host (`docker.io` or `index.docker.io`, in `registry` or at the start of
+`image-name`), Docker reads a one-part name as an official image under `library/`, so `app` counts
+as `library/app`, and a one-part name may be at most 247 characters.
+
 ## One reference, used twice
 
 <!-- claim: one-reference -->

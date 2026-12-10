@@ -23,6 +23,7 @@ registry="${registry%/}"
 output="${GITHUB_OUTPUT:-/dev/null}"
 
 fail() { echo "Error: $*" >&2; exit 1; }
+hub=""
 
 [ -n "$name" ] || fail "image-name is required."
 
@@ -50,17 +51,30 @@ if [ -n "$registry" ]; then
   [[ "$registry" == */* ]] && rest="${registry#*/}"
   [[ "$host" =~ $domain_re ]] && { [ -z "$rest" ] || [[ "$rest" =~ $path_re ]]; } ||
     fail "registry '$registry' isn't a valid registry: use a host (letters, digits, '-' and '.', or a bracketed IPv6 address), an optional :port, and optional lowercase path components."
+  path="${rest:+$rest/}$name"
+  hub="$host"
 else
   # Without a registry, the name may carry its own: localhost:5000/app, MyHost/app, [::1]:5000/app.
   first="${name%%/*}"
   if [[ "$name" == */* ]] && is_domain "$first"; then
     [[ "$first" =~ $domain_re && "${name#*/}" =~ $path_re ]] ||
       fail "image-name '$name' isn't a valid reference: use a registry host with an optional :port, then lowercase path components."
+    path="${name#*/}"
+    hub="$first"
   else
     [[ "$name" =~ $path_re ]] ||
       fail "image-name '$name' isn't a valid repository name: use lowercase letters, digits, and '.', '_' or '-' between them, with '/' between path components."
+    # Docker Hub's reading: a one-part name is an official image, under library/.
+    path="$name"
+    [[ "$name" == */* ]] || path="library/$name"
   fi
 fi
+# Docker Hub, by either name, reads a one-part path as an official image, under library/.
+case "$hub" in docker.io | index.docker.io) [[ "$path" == */* ]] || path="library/$path" ;; esac
+# Docker caps the repository path, everything after the registry host, at 255 characters
+# (distribution/reference NameTotalLengthMax). The host doesn't count.
+[ "${#path}" -le 255 ] ||
+  fail "image-name '$name' gives a repository path of ${#path} characters ('${path:0:24}...'); Docker allows at most 255 after the registry host."
 [[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] ||
   fail "image-tag '$tag' isn't a valid tag: use up to 128 letters, digits, '_', '.' or '-', not starting with '.' or '-'."
 

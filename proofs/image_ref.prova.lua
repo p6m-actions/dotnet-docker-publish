@@ -123,6 +123,12 @@ prova.test("a repository path is at most 255 characters after the registry host"
     { { INPUT_IMAGE_NAME = "MyHost/" .. a(255) }, { INPUT_IMAGE_NAME = "MyHost/" .. a(256) } },
     { { INPUT_IMAGE_NAME = a(255), INPUT_REGISTRY = "my.reg.io" }, { INPUT_IMAGE_NAME = a(256), INPUT_REGISTRY = "my.reg.io" } },
     { { INPUT_IMAGE_NAME = a(250), INPUT_REGISTRY = "my.reg.io/team" }, { INPUT_IMAGE_NAME = a(251), INPUT_REGISTRY = "my.reg.io/team" } },
+    -- Docker Hub, by either name, reads a one-part name as library/NAME, as it does with no registry.
+    { { INPUT_IMAGE_NAME = a(247), INPUT_REGISTRY = "docker.io" }, { INPUT_IMAGE_NAME = a(248), INPUT_REGISTRY = "docker.io" } },
+    { { INPUT_IMAGE_NAME = a(247), INPUT_REGISTRY = "index.docker.io" }, { INPUT_IMAGE_NAME = a(248), INPUT_REGISTRY = "index.docker.io" } },
+    { { INPUT_IMAGE_NAME = "docker.io/" .. a(247) }, { INPUT_IMAGE_NAME = "docker.io/" .. a(248) } },
+    { { INPUT_IMAGE_NAME = "index.docker.io/" .. a(247) }, { INPUT_IMAGE_NAME = "index.docker.io/" .. a(248) } },
+    { { INPUT_IMAGE_NAME = "docker.io/x/" .. a(253) }, { INPUT_IMAGE_NAME = "docker.io/x/" .. a(254) } },
   }
   for _, c in ipairs(cases) do
     local ok, over = compose(t, c[1]), compose(t, c[2])
